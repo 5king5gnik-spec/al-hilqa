@@ -11,31 +11,26 @@ export function Converter({ rates }: ConverterProps) {
   const available = rates.filter((r) => r.priceInLYD !== null)
   const [amount, setAmount] = useState('')
   const [direction, setDirection] = useState<Direction>('from')
-  const [selectedCode, setSelectedCode] = useState('')
+  const [selectedId, setSelectedId] = useState('')
 
-  const effectiveCode =
-    selectedCode || (direction === 'from' ? (available[0]?.code ?? '') : 'LYD')
+  // Select options are keyed by the unique unit id; names can share the same
+  // first letters, so the display prefix is not a safe identifier.
+  const effectiveId = selectedId || available[0]?.id || ''
 
-  const selected = available.find((r) => r.code === effectiveCode) ?? null
+  const selected = available.find((r) => r.id === effectiveId) ?? null
 
   const result = useMemo(() => {
     const value = Number(amount)
     if (!amount || !Number.isFinite(value) || value <= 0) return null
     const price = selected?.priceInLYD
+    if (price === null || price === undefined || price <= 0) return null
     if (direction === 'from') {
-      if (price === null || price === undefined) return null
       return { text: (value * price).toFixed(2), unit: 'دينار ليبي' }
     }
-    if (!selected) return null
-    const price2 = selected.priceInLYD
-    if (price2 === null || price2 === undefined || price2 === 0) return null
-    return { text: (value / price2).toFixed(2), unit: selected.name }
+    return { text: (value / price).toFixed(2), unit: selected!.name }
   }, [amount, direction, selected])
 
-  const options =
-    direction === 'from'
-      ? available.map((r) => ({ value: r.code, label: r.name }))
-      : available.map((r) => ({ value: r.code, label: r.name }))
+  const options = available.map((r) => ({ value: r.id, label: r.name }))
 
   return (
     <section className="rounded-2xl bg-primary-800 p-5 text-white shadow-md">
@@ -52,7 +47,7 @@ export function Converter({ rates }: ConverterProps) {
           type="button"
           onClick={() => {
             setDirection('from')
-            setSelectedCode('')
+            setSelectedId('')
           }}
           className={`flex-1 rounded-lg px-3 py-2 transition-colors ${
             direction === 'from' ? 'bg-accent-400 text-primary-900' : 'text-primary-200'
@@ -64,7 +59,7 @@ export function Converter({ rates }: ConverterProps) {
           type="button"
           onClick={() => {
             setDirection('to')
-            setSelectedCode('')
+            setSelectedId('')
           }}
           className={`flex-1 rounded-lg px-3 py-2 transition-colors ${
             direction === 'to' ? 'bg-accent-400 text-primary-900' : 'text-primary-200'
@@ -98,8 +93,8 @@ export function Converter({ rates }: ConverterProps) {
           </label>
           <select
             id="currency"
-            value={effectiveCode}
-            onChange={(e) => setSelectedCode(e.target.value)}
+            value={effectiveId}
+            onChange={(e) => setSelectedId(e.target.value)}
             className="mt-1.5 w-full appearance-none rounded-xl border border-primary-600 bg-primary-900/60 px-4 py-3 text-base font-semibold text-white outline-none transition-colors focus:border-accent-400"
           >
             {options.map((o) => (

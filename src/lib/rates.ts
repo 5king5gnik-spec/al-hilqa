@@ -2,7 +2,7 @@ import type { CurrencyRate } from '../types'
 import { supabase } from './supabase'
 
 export interface PriceUnit {
-  id: number
+  id: string
   name: string
   price: number
   is_active: boolean
@@ -12,21 +12,24 @@ export interface PriceUnit {
 }
 
 export interface PriceHistory {
-  id: number
-  price_unit_id: number
+  id: string
+  price_unit_id: string
   price: number
   recorded_at: string
 }
 
 function toRate(unit: PriceUnit, latestHistory: PriceHistory | undefined): CurrencyRate {
-  const priceSource = latestHistory ?? null
+  // A unit row and its history row should agree, but if the unit's own price is
+  // missing/stale the newest history entry wins; without any history, fall back
+  // to the unit's own price. `code` is a display prefix, not an identifier.
+  const hasHistory = latestHistory !== undefined
   return {
     id: String(unit.id),
     name: unit.name,
     code: unit.name.slice(0, 3),
     symbol: unit.name,
-    priceInLYD: priceSource ? priceSource.price : unit.price,
-    updatedAt: priceSource ? priceSource.recorded_at : unit.updated_at,
+    priceInLYD: hasHistory ? latestHistory.price : unit.price,
+    updatedAt: hasHistory ? latestHistory.recorded_at : unit.updated_at,
   }
 }
 
@@ -51,7 +54,7 @@ export async function fetchRates(): Promise<{ rates: CurrencyRate[]; lastUpdated
 
   if (historyError) throw historyError
 
-  const latestByUnit = new Map<number, PriceHistory>()
+  const latestByUnit = new Map<string, PriceHistory>()
   for (const row of history ?? []) {
     if (!latestByUnit.has(row.price_unit_id)) {
       latestByUnit.set(row.price_unit_id, row)
@@ -59,11 +62,11 @@ export async function fetchRates(): Promise<{ rates: CurrencyRate[]; lastUpdated
   }
 
   const rates = units.map((u) => toRate(u, latestByUnit.get(u.id)))
-  const timestamps = (history ?? []).map((h) => h.recorded_at)
-  const lastUpdated =
-    timestamps.length > 0
-      ? timestamps.reduce((a, b) => (a > b ? a : b))
-      : units.reduce((a, u) => (a > u.updated_at ? a : u.updated_at), units[0].updated_at)
+  // The newest recorded_at actually shown on a card (falls back to unit updated_at)
+  const lastUpdated = rates.reduce<string | null>(
+    (max, r) => (r.updatedAt && (!max || r.updatedAt > max) ? r.updatedAt : max),
+    null,
+  )
 
   return { rates, lastUpdated }
 }
