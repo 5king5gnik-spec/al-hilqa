@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Tajawal", "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cairo", "Tajawal", ui-sans-serif, system-ui, sans-serif;
+
+  /* Dark green primary ramp */
+  --color-primary-50: #f0f7f3;
+  --color-primary-100: #dbeae2;
+  --color-primary-200: #b7d4c6;
+  --color-primary-300: #8ab8a3;
+  --color-primary-400: #5b987e;
+  --color-primary-500: #3b7c63;
+  --color-primary-600: #2d6551;
+  --color-primary-700: #245342;
+  --color-primary-800: #0d3b2e;
+  --color-primary-900: #0a2c22;
+  --color-primary-950: #051a14;
+
+  /* Gold accent */
+  --color-accent-300: #f2d08a;
+  --color-accent-400: #e9b955;
+  --color-accent-500: #d9a32f;
+  --color-accent-600: #b9861f;
+
+  --color-success: #2e7d4f;
+  --color-warning: #c77c11;
+  --color-danger: #b3423a;
+}
+
+html {
+  font-family: var(--font-sans);
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-primary-50);
+  color: var(--color-primary-900);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Latin digits even in RTL context */
+.nums {
+  direction: ltr;
+  unicode-bidi: embed;
+  font-variant-numeric: tabular-nums;
+}
