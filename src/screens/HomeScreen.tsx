@@ -1,15 +1,38 @@
+import { useEffect, useState } from 'react'
 import { Converter } from '../components/Converter'
 import { EmptyState } from '../components/EmptyState'
 import { Logo } from '../components/Logo'
 import { PriceCard } from '../components/PriceCard'
-import { formatDateTime, initialRates } from '../lib/currency'
+import { formatDateTime } from '../lib/currency'
+import { fetchRates } from '../lib/rates'
+import type { CurrencyRate } from '../types'
 
-interface HomeScreenProps {
-  lastUpdated: Date | null
-}
+export function HomeScreen() {
+  const [rates, setRates] = useState<CurrencyRate[]>([])
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-export function HomeScreen({ lastUpdated }: HomeScreenProps) {
-  const hasRates = initialRates.length > 0
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const { rates, lastUpdated } = await fetchRates()
+        if (cancelled) return
+        setRates(rates)
+        setLastUpdated(lastUpdated)
+        setError(null)
+      } catch {
+        if (!cancelled) setError('تعذر تحميل الأسعار، حاول التحديث لاحقاً')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-24 pt-6">
@@ -24,11 +47,19 @@ export function HomeScreen({ lastUpdated }: HomeScreenProps) {
 
       {/* آخر تحديث */}
       <div className="mt-5 flex items-center gap-2 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-primary-100">
-        <span className="flex h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
+        <span
+          className={`flex h-2.5 w-2.5 shrink-0 rounded-full ${
+            error ? 'bg-danger' : loading ? 'bg-warning' : 'bg-success'
+          }`}
+        />
         <p className="text-sm font-semibold text-primary-700">
-          {lastUpdated
-            ? `آخر تحديث: ${formatDateTime(lastUpdated.toISOString())}`
-            : 'لم يتم تحديث الأسعار بعد'}
+          {error
+            ? error
+            : loading
+              ? 'جارٍ تحميل الأسعار...'
+              : lastUpdated
+                ? `آخر تحديث: ${formatDateTime(lastUpdated)}`
+                : 'لم يتم تحديث الأسعار بعد'}
         </p>
       </div>
 
@@ -38,9 +69,15 @@ export function HomeScreen({ lastUpdated }: HomeScreenProps) {
           <h2 className="font-display text-lg font-bold text-primary-900">أسعار العملات</h2>
           <span className="text-xs font-medium text-primary-500">بالدينار الليبي</span>
         </div>
-        {hasRates ? (
+        {loading ? (
           <div className="grid gap-3">
-            {initialRates.map((r) => (
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-24 animate-pulse rounded-2xl bg-primary-100/70" />
+            ))}
+          </div>
+        ) : rates.length > 0 ? (
+          <div className="grid gap-3">
+            {rates.map((r) => (
               <PriceCard
                 key={r.id}
                 name={r.name}
@@ -61,7 +98,7 @@ export function HomeScreen({ lastUpdated }: HomeScreenProps) {
 
       {/* المحوّل */}
       <section className="mt-8">
-        <Converter rates={initialRates} />
+        <Converter rates={rates} />
       </section>
     </div>
   )

@@ -1,8 +1,3 @@
-import type { CurrencyRate } from '../types'
-
-/** بيانات مؤقتة في الذاكرة فقط — سيتم ربطها بمصدر البيانات لاحقاً */
-export const initialRates: CurrencyRate[] = []
-
 export const LYD_CURRENCY = {
   code: 'LYD',
   name: 'دينار ليبي',
