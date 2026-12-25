@@ -5,7 +5,7 @@
 - Project codename: **HILGA** (repo: `al-halqa`; Arabic name "حلقة", "the circle").
 - Android-first (mobile-first web) financial app for currency prices in the Libyan dinar context — audience is Libyan/Arabic users tracking exchange rates and converting currencies.
 - Core screens: Home (logo, currency prices, converter, last-update timestamp, mobile nav), currency price cards (name/unit, price in Libyan dinars, last-updated date), converter (amount input, currency selection, bidirectional result).
-- Admin dashboard is explicitly deferred — not built yet.
+- Admin dashboard is now approved and in scope (plan agreed): Arabic RTL dashboard with login restricted exclusively to an admin account (session restored with verification), "دخول المدير" link in the "حول" section, full currency management (view including hidden items, add, edit name/price/order, hide/show), input validation, instant home-page refresh.
 
 ## Brand personality & voice
 
@@ -23,19 +23,22 @@
 ## Decisions, constraints & rationale
 
 - Stack (explicit): React + Vite + TypeScript + Tailwind CSS.
-- Foundation scaffolded, dependencies installed, production build verified passing.
-- Supabase connection is now the active workstream: user will connect their **existing** Supabase project (not Bolt Database, no new DB/project).
-  - Connection pattern agreed: Project URL + anon/public key go into git-ignored `.env`; a small client file (to be created) reads them. service_role key is forbidden — never requested, used, or stored.
-  - Hard constraints: do NOT create/delete/modify any tables; do NOT change the UI or design; adapt code to the existing schema, never the reverse.
-  - No packages installed or files modified yet — awaiting user-provided URL and anon key (full values needed for `.env`; keys must never be hardcoded or exposed in frontend code).
+- Supabase integration is the active workstream using the user's **existing external** Supabase project — not Bolt Database, no replacement of the current connection.
+- A client already exists at `src/lib/supabase.ts` — use it as-is; credentials come from `.env` only. **Do not edit `.env` or any keys/connection settings.** Never hardcode or expose keys. service_role key is forbidden.
+- Admin plan approved with hard constraints (user emphasized these):
+  - No Bolt Database creation/linking; no replacing the existing Supabase connection.
+  - No Migrations or SQL files of any kind.
+  - Do NOT create/delete/modify tables; adapt code to the existing schema, never the reverse.
+  - Manager RLS policies already exist and are verified — never modify or create policies; if a permission error occurs, report the error without touching DB or policies.
+  - No UI/design changes outside the approved admin plan.
+- Admin auth: login limited to the admin account only; session restoration must be verified; on any authorization failure, surface the error message only.
 - No real or invented currency prices: prices live in an empty in-memory placeholder until Supabase data is wired; last-update bar shows "لم يتم تحديث الأسعار بعد" until then.
 - Converter supports both directions (foreign → dinar and dinar → foreign).
-- Existing Supabase schema must not be disrupted when connected.
 - Keep project structure clean and easy to extend.
 
 ## Open questions & assumptions
 
 - Which currencies/units should be supported in prices and converter?
-- How will the admin dashboard publish prices when implemented, and who administers it?
-- Unknown: actual schema of the user's existing Supabase tables (table/column names for currency prices) — will be discovered after connection.
-- Assumption: user's anon key has read access to price data via RLS; if fetches fail, RLS policies may need review (on the user's side, not by modifying tables).
+- Unknown: actual schema of the user's existing Supabase tables (table/column names for currency prices) — to be discovered from code/schema at build time.
+- Assumption: anon key + existing RLS policies grant the admin account the needed read/write access; fetch/permission failures will be reported as errors, not fixed by DB changes.
+- Who administers the dashboard long-term and how admins are provisioned (beyond the single admin account) is unresolved.
