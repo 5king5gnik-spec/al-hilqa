@@ -1,39 +1,18 @@
-import { useEffect, useState } from 'react'
 import { Converter } from '../components/Converter'
 import { EmptyState } from '../components/EmptyState'
 import { Logo } from '../components/Logo'
 import { PriceCard } from '../components/PriceCard'
 import { formatDateTime } from '../lib/currency'
-import { fetchRates } from '../lib/rates'
 import type { CurrencyRate } from '../types'
 
-export function HomeScreen() {
-  const [rates, setRates] = useState<CurrencyRate[]>([])
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+interface HomeScreenProps {
+  rates: CurrencyRate[]
+  lastUpdated: string | null
+  loading: boolean
+  error: string | null
+}
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      try {
-        const { rates, lastUpdated } = await fetchRates()
-        if (cancelled) return
-        setRates(rates)
-        setLastUpdated(lastUpdated)
-        setError(null)
-      } catch {
-        if (!cancelled) setError('تعذر تحميل الأسعار، حاول التحديث لاحقاً')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
+export function HomeScreen({ rates, lastUpdated, loading, error }: HomeScreenProps) {
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-24 pt-6">
       {/* الترويسة */}

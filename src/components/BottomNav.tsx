@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 
 type TabId = 'home' | 'markets' | 'info'
 
@@ -41,9 +41,12 @@ const items: NavItem[] = [
   { id: 'info', label: 'حول', icon: <IconInfo /> },
 ]
 
-export function BottomNav() {
-  const [active, setActive] = useState<TabId>('home')
+interface BottomNavProps {
+  active: TabId
+  onNavigate: (tab: TabId) => void
+}
 
+export function BottomNav({ active, onNavigate }: BottomNavProps) {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-10 border-t border-primary-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
@@ -56,7 +59,7 @@ export function BottomNav() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setActive(item.id)}
+              onClick={() => onNavigate(item.id)}
               aria-current={isActive ? 'page' : undefined}
               className={`flex flex-1 flex-col items-center gap-0.5 px-2 py-2.5 text-xs font-semibold transition-colors ${
                 isActive ? 'text-primary-800' : 'text-primary-400'
